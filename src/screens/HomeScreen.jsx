@@ -1,0 +1,565 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, StyleSheet, FlatList, Alert, BackHandler, Image, AppState } from 'react-native';
+import { Text, Portal, Dialog, Button, TextInput, FAB, Card, IconButton, useTheme, Snackbar, Menu, Divider, Checkbox } from 'react-native-paper';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getFolderSummaries, createFolder, deleteFolder, updateFolder, getTransactionsByFolder } from '../database/database';
+import { importDatabase } from '../services/importService';
+import { exportFullDatabase, exportMultipleFoldersAsExcel, shareFile } from '../services/exportService';
+
+export default function HomeScreen({ navigation }) {
+    // 1. All hooks at the top level
+    const [folders, setFolders] = useState([]);
+    const [visible, setVisible] = useState(false);
+    const [folderName, setFolderName] = useState('');
+    const [snackbarVisible, setSnackbarVisible] = useState(false);
+    const [snackbarMessage, setSnackbarMessage] = useState('');
+    const [loading, setLoading] = useState(false);
+    const theme = useTheme();
+    const insets = useSafeAreaInsets();
+    const [menuVisible, setMenuVisible] = useState(false);
+    const [exportModalVisible, setExportModalVisible] = useState(false);
+    const [selectedFoldersForExport, setSelectedFoldersForExport] = useState({});
+
+    // Custom exit dialog
+    const [exitDialogVisible, setExitDialogVisible] = useState(false);
+
+    // Rename state
+    const [renameVisible, setRenameVisible] = useState(false);
+    const [renameId, setRenameId] = useState(null);
+    const [renameName, setRenameName] = useState('');
+
+    const fetchFolders = useCallback(async () => {
+        try {
+            const data = await getFolderSummaries();
+            setFolders(data);
+        } catch (error) {
+            console.error('Fetch folders error:', error);
+        }
+    }, []);
+
+    useEffect(() => {
+        const backAction = () => {
+            if (navigation.isFocused()) {
+                setExitDialogVisible(true);
+                return true;
+            }
+            return false;
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            'hardwareBackPress',
+            backAction,
+        );
+
+        return () => backHandler.remove();
+    }, [navigation]);
+
+    // Ensure exit modal does not persist when returning from background
+    useEffect(() => {
+        const subscription = AppState.addEventListener('change', nextAppState => {
+            if (nextAppState === 'active') {
+                setExitDialogVisible(false);
+            }
+        });
+        return () => subscription.remove();
+    }, []);
+
+    useFocusEffect(
+        useCallback(() => {
+            fetchFolders();
+        }, [fetchFolders])
+    );
+
+    // Header options hook
+    useEffect(() => {
+        navigation.setOptions({
+            headerLeft: () => (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Menu
+                        visible={menuVisible}
+                        onDismiss={() => setMenuVisible(false)}
+                        anchor={
+                            <IconButton
+                                icon="menu"
+                                onPress={() => setMenuVisible(true)}
+                                disabled={loading}
+                            />
+                        }
+                    >
+                        <Menu.Item
+                            onPress={() => {
+                                setMenuVisible(false);
+                                handleImportData();
+                            }}
+                            title="Restore"
+                            leadingIcon="database-import"
+                        />
+                        <Menu.Item
+                            onPress={() => {
+                                setMenuVisible(false);
+                                handleFullBackup();
+                            }}
+                            title="Backup"
+                            leadingIcon="database-export"
+                        />
+                        <Menu.Item
+                            onPress={() => {
+                                setMenuVisible(false);
+                                setExportModalVisible(true);
+                            }}
+                            title="Export as Excel"
+                            leadingIcon="file-export"
+                        />
+                    </Menu>
+                </View>
+            ),
+        });
+    }, [navigation, loading, menuVisible]);
+
+    // 2. Handlers
+    const showSnackbar = useCallback((message) => {
+        setSnackbarMessage(message);
+        setSnackbarVisible(true);
+    }, []);
+
+    const showDialog = () => setVisible(true);
+    const hideDialog = () => {
+        setVisible(false);
+        setFolderName('');
+    };
+
+    const handleImportData = async () => {
+        setLoading(true);
+
+        try {
+            const stats = await importDatabase();
+
+            if (stats) {
+                const message = `Import Result:
+• Folders Created: ${stats.foldersCreated}
+• Folders Reused: ${stats.foldersReused}
+• Transactions: ${stats.transactionsImported}
+• Skipped (Duplicates): ${stats.transactionsSkipped}
+• Errors: ${stats.errors}`;
+
+                Alert.alert('Import Complete', message);
+                fetchFolders();
+            }
+
+        } catch (error) {
+            console.error('Import error:', error);
+            Alert.alert('Import Failed', error.message || 'An error occurred during import');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+
+
+    const handleFullBackup = async () => {
+        setLoading(true);
+        try {
+            const filePath = await exportFullDatabase();
+            Alert.alert(
+                'Backup Successful',
+                `The file is saved.\nIf you want to share it, click Share.`,
+                [
+                    { text: 'OK', style: 'cancel' },
+                    { text: 'Share', onPress: () => shareFile(filePath) }
+                ]
+            );
+        } catch (error) {
+            console.error('Backup error:', error);
+            Alert.alert('Backup Failed', error.message || 'Could not create database backup');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleMultipleExport = async () => {
+        const selectedIds = Object.keys(selectedFoldersForExport).filter(id => selectedFoldersForExport[id]);
+        if (selectedIds.length === 0) {
+            showSnackbar('Please select at least one folder');
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const foldersData = [];
+            for (const id of selectedIds) {
+                const folder = folders.find(f => f.id.toString() === id);
+                if (folder) {
+                    const transactions = await getTransactionsByFolder(folder.id);
+                    foldersData.push({
+                        folderName: folder.name,
+                        transactions,
+                        totalCredit: folder.total_credit || 0,
+                        totalDebit: folder.total_debit || 0,
+                        balance: folder.balance || 0
+                    });
+                }
+            }
+            
+            const filePath = await exportMultipleFoldersAsExcel(foldersData);
+            setExportModalVisible(false);
+            setSelectedFoldersForExport({});
+            
+            Alert.alert(
+                'Export Successful',
+                `The file is saved.\nIf you want to share it, click Share.`,
+                [
+                    { text: 'OK', style: 'cancel' },
+                    { text: 'Share', onPress: () => shareFile(filePath) }
+                ]
+            );
+        } catch (error) {
+            console.error('Export error:', error);
+            Alert.alert('Export Failed', error.message || 'Could not export to Excel');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleCreateFolder = async () => {
+        const name = folderName.trim();
+        if (!name) {
+            showSnackbar('Folder name cannot be empty');
+            return;
+        }
+
+        // Prevent duplicates
+        const exists = folders.some(f => f.name.toLowerCase() === name.toLowerCase());
+        if (exists) {
+            showSnackbar('A folder with this name already exists');
+            return;
+        }
+
+        try {
+            await createFolder(name);
+            hideDialog();
+            fetchFolders();
+            showSnackbar('Folder created successfully');
+        } catch (error) {
+            showSnackbar('Error creating folder');
+            console.error(error);
+        }
+    };
+
+    const handleDeleteFolder = (id, name) => {
+        Alert.alert(
+            'Delete Folder',
+            `Are you sure you want to delete "${name}"? This will also delete all associated transactions.`,
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            await deleteFolder(id);
+                            await fetchFolders();
+
+                            // Slight delay to handle SQLite disk-sync latency on Android auto-commits
+                            setTimeout(() => {
+                                fetchFolders();
+                            }, 150);
+
+                            showSnackbar('Folder deleted');
+                        } catch (error) {
+                            showSnackbar('Failed to delete folder');
+                            console.error(error);
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
+    // Rename handlers
+    const openRenameDialog = (id, currentName) => {
+        setRenameId(id);
+        setRenameName(currentName);
+        setRenameVisible(true);
+    };
+
+    const hideRenameDialog = () => {
+        setRenameVisible(false);
+        setRenameId(null);
+        setRenameName('');
+    };
+
+    const handleRenameFolder = async () => {
+        const name = renameName.trim();
+        if (!name) {
+            showSnackbar('Folder name cannot be empty');
+            return;
+        }
+        const exists = folders.some(f => f.name.toLowerCase() === name.toLowerCase() && f.id !== renameId);
+        if (exists) {
+            showSnackbar('A folder with this name already exists');
+            return;
+        }
+        try {
+            await updateFolder(renameId, name);
+            hideRenameDialog();
+            fetchFolders();
+            showSnackbar('Folder renamed');
+        } catch (error) {
+            showSnackbar('Error renaming folder');
+            console.error(error);
+        }
+    };
+
+    const navigateToFolder = (folder) => {
+        navigation.navigate('Folder', {
+            folder_id: folder.id,
+            folder_name: folder.name
+        });
+    };
+
+    const renderItem = ({ item }) => (
+        <Card style={styles.card} onPress={() => navigateToFolder(item)}>
+            <View style={{ padding: 10, paddingBottom: 6 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                        <IconButton icon="folder" iconColor={theme.colors.primary} size={20} style={{ margin: 0, marginRight: 8 }} />
+                        <Text variant="titleMedium" style={{ fontWeight: 'bold' }} numberOfLines={1}>{item.name}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row' }}>
+                        <IconButton
+                            icon="pencil"
+                            iconColor={theme.colors.primary}
+                            size={18}
+                            style={{ margin: 0 }}
+                            onPress={() => openRenameDialog(item.id, item.name)}
+                        />
+                        <IconButton
+                            icon="delete"
+                            iconColor={theme.colors.error}
+                            size={18}
+                            style={{ margin: 0 }}
+                            onPress={() => handleDeleteFolder(item.id, item.name)}
+                        />
+                    </View>
+                </View>
+
+                <View style={styles.cardRow}>
+                    <View style={styles.summaryItem}>
+                        <Text variant="labelSmall" style={styles.label}>Credit</Text>
+                        <Text variant="bodyMedium" style={styles.creditText}>₹{item.total_credit?.toFixed(0) || '0'}</Text>
+                    </View>
+                    <View style={styles.summaryItem}>
+                        <Text variant="labelSmall" style={styles.label}>Debit</Text>
+                        <Text variant="bodyMedium" style={styles.debitText}>₹{item.total_debit?.toFixed(0) || '0'}</Text>
+                    </View>
+                    <View style={styles.summaryItem}>
+                        <Text variant="labelSmall" style={styles.label}>Balance</Text>
+                        <Text variant="bodyMedium" style={[styles.balanceText, { color: item.balance >= 0 ? '#4CAF50' : '#F44336' }]}>
+                            ₹{item.balance?.toFixed(0) || '0'}
+                        </Text>
+                    </View>
+                </View>
+            </View>
+        </Card>
+    );
+
+    return (
+        <View style={styles.container}>
+            {folders.length === 0 ? (
+                <View style={styles.emptyState}>
+                    <Text variant="bodyLarge" style={{ color: theme.colors.outline }}>
+                        No folders yet. Create one to get started!
+                    </Text>
+                </View>
+            ) : (
+                <FlatList
+                    data={folders}
+                    keyExtractor={(item) => item.id.toString()}
+                    renderItem={renderItem}
+                    contentContainerStyle={styles.listContainer}
+                />
+            )}
+
+            <FAB
+                icon="plus"
+                style={[styles.fab, { bottom: insets.bottom + 30 }]}
+                onPress={showDialog}
+                color="white"
+            />
+
+
+
+            {/* Create Folder Dialog */}
+            <Portal>
+                <Dialog visible={visible} onDismiss={hideDialog} dismissable={false}>
+                    <Dialog.Title>New Folder</Dialog.Title>
+                    <Dialog.Content>
+                        <TextInput
+                            label="Folder Name"
+                            value={folderName}
+                            onChangeText={setFolderName}
+                            mode="outlined"
+                            autoFocus
+                        />
+                    </Dialog.Content>
+                    <Dialog.Actions>
+                        <Button onPress={hideDialog}>Cancel</Button>
+                        <Button onPress={handleCreateFolder} mode="contained">Create</Button>
+                    </Dialog.Actions>
+                </Dialog>
+            </Portal>
+
+            {/* Rename Folder Dialog */}
+            <Portal>
+                <Dialog visible={renameVisible} onDismiss={hideRenameDialog} dismissable={false}>
+                    <Dialog.Title>Rename Folder</Dialog.Title>
+                    <Dialog.Content>
+                        <TextInput
+                            label="Folder Name"
+                            value={renameName}
+                            onChangeText={setRenameName}
+                            mode="outlined"
+                            autoFocus
+                        />
+                    </Dialog.Content>
+                    <Dialog.Actions>
+                        <Button onPress={hideRenameDialog}>Cancel</Button>
+                        <Button onPress={handleRenameFolder} mode="contained">Save</Button>
+                    </Dialog.Actions>
+                </Dialog>
+            </Portal>
+
+            {/* Export As Excel Dialog */}
+            <Portal>
+                <Dialog visible={exportModalVisible} onDismiss={() => setExportModalVisible(false)} dismissable={false}>
+                    <Dialog.Title>Export as Excel</Dialog.Title>
+                    <Dialog.Content>
+                        <FlatList
+                            data={folders}
+                            keyExtractor={(item) => item.id.toString()}
+                            style={{ maxHeight: 300 }}
+                            renderItem={({ item }) => (
+                                <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 4 }}>
+                                    <Checkbox
+                                        status={selectedFoldersForExport[item.id] ? 'checked' : 'unchecked'}
+                                        onPress={() => {
+                                            setSelectedFoldersForExport(prev => ({
+                                                ...prev,
+                                                [item.id]: !prev[item.id]
+                                            }));
+                                        }}
+                                    />
+                                    <Text>{item.name}</Text>
+                                </View>
+                            )}
+                        />
+                    </Dialog.Content>
+                    <Dialog.Actions>
+                        <Button onPress={() => setExportModalVisible(false)}>Cancel</Button>
+                        <Button onPress={handleMultipleExport} mode="contained">Export</Button>
+                    </Dialog.Actions>
+                </Dialog>
+            </Portal>
+
+            {/* Custom Exit Dialog */}
+            <Portal>
+                <Dialog visible={exitDialogVisible} onDismiss={() => setExitDialogVisible(false)} dismissable={false}>
+                    <View style={{ alignItems: 'center', marginTop: 24, marginBottom: 8 }}>
+                        <Image source={require('../assets/icon.png')} style={{ width: 64, height: 64, borderRadius: 12 }} resizeMode="contain" />
+                    </View>
+                    <Dialog.Title style={{ textAlign: 'center' }}>Account Manager</Dialog.Title>
+                    <Dialog.Content>
+                        <Text style={{ textAlign: 'center' }}>Are you sure you want to exit?</Text>
+                    </Dialog.Content>
+                    <Dialog.Actions style={{ justifyContent: 'space-evenly', width: '100%', paddingBottom: 16 }}>
+                        <Button onPress={() => setExitDialogVisible(false)} mode="outlined" style={{ flex: 1, marginHorizontal: 8 }}>
+                            No
+                        </Button>
+                        <Button 
+                            onPress={() => {
+                                setExitDialogVisible(false);
+                                BackHandler.exitApp();
+                            }} 
+                            mode="contained" 
+                            style={{ flex: 1, marginHorizontal: 8 }} 
+                            buttonColor={theme.colors.error}
+                        >
+                            Yes
+                        </Button>
+                    </Dialog.Actions>
+                </Dialog>
+            </Portal>
+
+            <Snackbar
+                visible={snackbarVisible}
+                onDismiss={() => setSnackbarVisible(false)}
+                duration={3000}
+                action={{
+                    label: 'OK',
+                    onPress: () => {
+                        setSnackbarVisible(false);
+                    },
+                }}
+            >
+                {snackbarMessage}
+            </Snackbar>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#f5f5f5',
+    },
+    listContainer: {
+        padding: 16,
+        paddingBottom: 80, // Space for FAB
+    },
+    emptyState: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    card: {
+        marginBottom: 8,
+        backgroundColor: 'white',
+        elevation: 2,
+        borderRadius: 8,
+    },
+    cardRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginTop: 4,
+        paddingTop: 4,
+        borderTopWidth: 1,
+        borderTopColor: '#f0f0f0',
+    },
+    summaryItem: {
+        alignItems: 'center',
+        flex: 1,
+    },
+    label: {
+        color: '#757575',
+        marginBottom: 2,
+    },
+    creditText: {
+        color: '#4CAF50',
+        fontWeight: 'bold',
+    },
+    debitText: {
+        color: '#F44336',
+        fontWeight: 'bold',
+    },
+    balanceText: {
+        fontWeight: 'bold',
+    },
+    fab: {
+        position: 'absolute',
+        margin: 16,
+        right: 0,
+        bottom: 30, // Increased bottom margin
+        backgroundColor: '#6200ee',
+    },
+});
