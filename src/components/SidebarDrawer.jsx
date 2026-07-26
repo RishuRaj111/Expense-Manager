@@ -127,7 +127,7 @@ export default function SidebarDrawer({
                                 Financial Summary
                             </Text>
                             <Text variant="labelSmall" style={styles.sectionSubtitle}>
-                                (Across all {folders.length} folder{folders.length === 1 ? '' : 's'})
+                                (Across all {folders.length} account{folders.length === 1 ? '' : 's'})
                             </Text>
 
                             <Card style={styles.summaryCard} mode="elevated">
@@ -188,8 +188,8 @@ export default function SidebarDrawer({
                                 }}
                             >
                                 <View style={styles.menuItemInner}>
-                                    <Icon name="folder-plus" size={24} color={theme.colors.primary} style={styles.menuIcon} />
-                                    <Text variant="bodyLarge" style={styles.menuText}>Create New Folder</Text>
+                                    <Icon name="account-plus" size={24} color={theme.colors.primary} style={styles.menuIcon} />
+                                    <Text variant="bodyLarge" style={styles.menuText}>Create New Account</Text>
                                 </View>
                             </TouchableRipple>
 

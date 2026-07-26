@@ -151,7 +151,7 @@ export default function HomeScreen({ navigation }) {
     const handleMultipleExport = async () => {
         const selectedIds = Object.keys(selectedFoldersForExport).filter(id => selectedFoldersForExport[id]);
         if (selectedIds.length === 0) {
-            showSnackbar('Please select at least one folder');
+            showSnackbar('Please select at least one account');
             return;
         }
 
@@ -195,14 +195,14 @@ export default function HomeScreen({ navigation }) {
     const handleCreateFolder = async () => {
         const name = folderName.trim();
         if (!name) {
-            showSnackbar('Folder name cannot be empty');
+            showSnackbar('Account name cannot be empty');
             return;
         }
 
         // Prevent duplicates
         const exists = folders.some(f => f.name.toLowerCase() === name.toLowerCase());
         if (exists) {
-            showSnackbar('A folder with this name already exists');
+            showSnackbar('An account with this name already exists');
             return;
         }
 
@@ -211,17 +211,17 @@ export default function HomeScreen({ navigation }) {
             hideDialog();
             fetchFolders();
             autoBackupDatabase();
-            showSnackbar('Folder created successfully');
+            showSnackbar('Account created successfully');
         } catch (error) {
-            showSnackbar('Error creating folder');
+            showSnackbar('Error creating account');
             console.error(error);
         }
     };
 
     const handleDeleteFolder = (id, name) => {
         Alert.alert(
-            'Delete Folder',
-            `Are you sure you want to delete "${name}"? This will also delete all associated transactions.`,
+            'Delete Account',
+            `Are you sure you want to delete account "${name}"? This will also delete all associated transactions.`,
             [
                 { text: 'Cancel', style: 'cancel' },
                 {
@@ -238,9 +238,9 @@ export default function HomeScreen({ navigation }) {
                                 fetchFolders();
                             }, 150);
 
-                            showSnackbar('Folder deleted');
+                            showSnackbar('Account deleted');
                         } catch (error) {
-                            showSnackbar('Failed to delete folder');
+                            showSnackbar('Failed to delete account');
                             console.error(error);
                         }
                     }
@@ -265,12 +265,12 @@ export default function HomeScreen({ navigation }) {
     const handleRenameFolder = async () => {
         const name = renameName.trim();
         if (!name) {
-            showSnackbar('Folder name cannot be empty');
+            showSnackbar('Account name cannot be empty');
             return;
         }
         const exists = folders.some(f => f.name.toLowerCase() === name.toLowerCase() && f.id !== renameId);
         if (exists) {
-            showSnackbar('A folder with this name already exists');
+            showSnackbar('An account with this name already exists');
             return;
         }
         try {
@@ -278,9 +278,9 @@ export default function HomeScreen({ navigation }) {
             hideRenameDialog();
             fetchFolders();
             autoBackupDatabase();
-            showSnackbar('Folder renamed');
+            showSnackbar('Account renamed');
         } catch (error) {
-            showSnackbar('Error renaming folder');
+            showSnackbar('Error renaming account');
             console.error(error);
         }
     };
@@ -298,7 +298,7 @@ export default function HomeScreen({ navigation }) {
                 <View style={styles.cardHeader}>
                     <View style={styles.folderNameRow}>
                         <Icon
-                            name="folder"
+                            name="account-box"
                             color={theme.colors.primary}
                             size={20}
                             style={{ marginRight: 6 }}
@@ -351,7 +351,7 @@ export default function HomeScreen({ navigation }) {
             {folders.length === 0 ? (
                 <View style={styles.emptyState}>
                     <Text variant="bodyLarge" style={{ color: theme.colors.outline }}>
-                        No folders yet. Create one to get started!
+                        No accounts yet. Create one to get started!
                     </Text>
                 </View>
             ) : (
@@ -386,10 +386,10 @@ export default function HomeScreen({ navigation }) {
             {/* Create Folder Dialog */}
             <Portal>
                 <Dialog visible={visible} onDismiss={hideDialog} dismissable={false}>
-                    <Dialog.Title>New Folder</Dialog.Title>
+                    <Dialog.Title>New Account</Dialog.Title>
                     <Dialog.Content>
                         <TextInput
-                            label="Folder Name"
+                            label="Account Name"
                             value={folderName}
                             onChangeText={setFolderName}
                             mode="outlined"
@@ -406,10 +406,10 @@ export default function HomeScreen({ navigation }) {
             {/* Rename Folder Dialog */}
             <Portal>
                 <Dialog visible={renameVisible} onDismiss={hideRenameDialog} dismissable={false}>
-                    <Dialog.Title>Rename Folder</Dialog.Title>
+                    <Dialog.Title>Rename Account</Dialog.Title>
                     <Dialog.Content>
                         <TextInput
-                            label="Folder Name"
+                            label="Account Name"
                             value={renameName}
                             onChangeText={setRenameName}
                             mode="outlined"
