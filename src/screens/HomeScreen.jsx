@@ -293,11 +293,7 @@ export default function HomeScreen({ navigation }) {
     };
 
     const renderItem = ({ item }) => (
-        <TouchableOpacity
-            activeOpacity={0.7}
-            style={styles.card}
-            onPress={() => navigateToFolder(item)}
-        >
+        <Card style={styles.card} onPress={() => navigateToFolder(item)}>
             <View style={styles.cardInner}>
                 <View style={styles.cardHeader}>
                     <View style={styles.folderNameRow}>
@@ -312,20 +308,21 @@ export default function HomeScreen({ navigation }) {
                         </Text>
                     </View>
                     <View style={styles.actionButtonsRow}>
-                        <IconButton
-                            icon="pencil"
-                            iconColor={theme.colors.primary}
-                            size={16}
+                        <TouchableOpacity
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                             style={styles.actionIconBtn}
                             onPress={() => openRenameDialog(item.id, item.name)}
-                        />
-                        <IconButton
-                            icon="delete"
-                            iconColor={theme.colors.error}
-                            size={16}
+                        >
+                            <Icon name="pencil" size={18} color={theme.colors.primary} />
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                             style={styles.actionIconBtn}
                             onPress={() => handleDeleteFolder(item.id, item.name)}
-                        />
+                        >
+                            <Icon name="delete" size={18} color={theme.colors.error} />
+                        </TouchableOpacity>
                     </View>
                 </View>
 
@@ -346,7 +343,7 @@ export default function HomeScreen({ navigation }) {
                     </Text>
                 </View>
             </View>
-        </TouchableOpacity>
+        </Card>
     );
 
     return (
@@ -555,9 +552,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     actionIconBtn: {
-        margin: 0,
-        width: 28,
-        height: 28,
+        padding: 6,
+        marginLeft: 4,
     },
     cardRow: {
         flexDirection: 'row',
