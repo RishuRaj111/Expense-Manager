@@ -153,12 +153,6 @@ export const shareFile = async (filePath) => {
 
 export const autoBackupDatabase = async () => {
     try {
-        const hasPermission = await requestStoragePermission();
-        if (!hasPermission) {
-            console.log('Auto-backup: Storage permission denied');
-            return false;
-        }
-
         let srcPath = '';
         if (Platform.OS === 'android') {
             srcPath = `${RNFS.DocumentDirectoryPath}/../databases/${DATABASE_NAME}`;
@@ -171,11 +165,35 @@ export const autoBackupDatabase = async () => {
             return false;
         }
 
-        const backupDir = `${RNFS.DownloadDirectoryPath}/ExpenseBackup`;
-        const backupPath = `${backupDir}/latest_backup.db`;
+        let backupDir = `${RNFS.DownloadDirectoryPath}/ExpenseBackup`;
+        let backupPath = `${backupDir}/latest_backup.db`;
 
-        const dirExists = await RNFS.exists(backupDir);
-        if (!dirExists) {
+        try {
+            const hasPermission = await requestStoragePermission();
+            if (hasPermission) {
+                const dirExists = await RNFS.exists(backupDir);
+                if (!dirExists) {
+                    await RNFS.mkdir(backupDir);
+                }
+
+                if (await RNFS.exists(backupPath)) {
+                    await RNFS.unlink(backupPath);
+                }
+
+                await RNFS.copyFile(srcPath, backupPath);
+                console.log('Auto-backup: Success ->', backupPath);
+                return true;
+            }
+        } catch (err) {
+            console.warn('Auto-backup primary path attempt failed, switching to internal fallback path:', err);
+        }
+
+        // Internal app storage fallback (always guaranteed writable)
+        backupDir = `${RNFS.DocumentDirectoryPath}/ExpenseBackup`;
+        backupPath = `${backupDir}/latest_backup.db`;
+
+        const fallbackDirExists = await RNFS.exists(backupDir);
+        if (!fallbackDirExists) {
             await RNFS.mkdir(backupDir);
         }
 
@@ -184,7 +202,7 @@ export const autoBackupDatabase = async () => {
         }
 
         await RNFS.copyFile(srcPath, backupPath);
-        console.log('Auto-backup: Success ->', backupPath);
+        console.log('Auto-backup (Internal Fallback): Success ->', backupPath);
         return true;
     } catch (error) {
         console.error('Auto-backup Error:', error);

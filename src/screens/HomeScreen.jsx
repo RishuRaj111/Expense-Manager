@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getFolderSummaries, createFolder, deleteFolder, updateFolder, getTransactionsByFolder } from '../database/database';
 import { importDatabase } from '../services/importService';
-import { exportFullDatabase, exportMultipleFoldersAsExcel, shareFile } from '../services/exportService';
+import { exportFullDatabase, exportMultipleFoldersAsExcel, shareFile, autoBackupDatabase } from '../services/exportService';
 
 import SidebarDrawer from '../components/SidebarDrawer';
 
@@ -114,6 +114,7 @@ export default function HomeScreen({ navigation }) {
 
                 Alert.alert('Import Complete', message);
                 fetchFolders();
+                autoBackupDatabase();
             }
 
         } catch (error) {
@@ -208,6 +209,7 @@ export default function HomeScreen({ navigation }) {
             await createFolder(name);
             hideDialog();
             fetchFolders();
+            autoBackupDatabase();
             showSnackbar('Folder created successfully');
         } catch (error) {
             showSnackbar('Error creating folder');
@@ -228,6 +230,7 @@ export default function HomeScreen({ navigation }) {
                         try {
                             await deleteFolder(id);
                             await fetchFolders();
+                            autoBackupDatabase();
 
                             // Slight delay to handle SQLite disk-sync latency on Android auto-commits
                             setTimeout(() => {
@@ -273,6 +276,7 @@ export default function HomeScreen({ navigation }) {
             await updateFolder(renameId, name);
             hideRenameDialog();
             fetchFolders();
+            autoBackupDatabase();
             showSnackbar('Folder renamed');
         } catch (error) {
             showSnackbar('Error renaming folder');
