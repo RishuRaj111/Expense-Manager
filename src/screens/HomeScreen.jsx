@@ -7,6 +7,8 @@ import { getFolderSummaries, createFolder, deleteFolder, updateFolder, getTransa
 import { importDatabase } from '../services/importService';
 import { exportFullDatabase, exportMultipleFoldersAsExcel, shareFile } from '../services/exportService';
 
+import SidebarDrawer from '../components/SidebarDrawer';
+
 export default function HomeScreen({ navigation }) {
     // 1. All hooks at the top level
     const [folders, setFolders] = useState([]);
@@ -17,7 +19,7 @@ export default function HomeScreen({ navigation }) {
     const [loading, setLoading] = useState(false);
     const theme = useTheme();
     const insets = useSafeAreaInsets();
-    const [menuVisible, setMenuVisible] = useState(false);
+    const [sidebarVisible, setSidebarVisible] = useState(false);
     const [exportModalVisible, setExportModalVisible] = useState(false);
     const [selectedFoldersForExport, setSelectedFoldersForExport] = useState({});
 
@@ -75,47 +77,14 @@ export default function HomeScreen({ navigation }) {
     useEffect(() => {
         navigation.setOptions({
             headerLeft: () => (
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Menu
-                        visible={menuVisible}
-                        onDismiss={() => setMenuVisible(false)}
-                        anchor={
-                            <IconButton
-                                icon="menu"
-                                onPress={() => setMenuVisible(true)}
-                                disabled={loading}
-                            />
-                        }
-                    >
-                        <Menu.Item
-                            onPress={() => {
-                                setMenuVisible(false);
-                                handleImportData();
-                            }}
-                            title="Restore"
-                            leadingIcon="database-import"
-                        />
-                        <Menu.Item
-                            onPress={() => {
-                                setMenuVisible(false);
-                                handleFullBackup();
-                            }}
-                            title="Backup"
-                            leadingIcon="database-export"
-                        />
-                        <Menu.Item
-                            onPress={() => {
-                                setMenuVisible(false);
-                                setExportModalVisible(true);
-                            }}
-                            title="Export as Excel"
-                            leadingIcon="file-export"
-                        />
-                    </Menu>
-                </View>
+                <IconButton
+                    icon="menu"
+                    onPress={() => setSidebarVisible(true)}
+                    disabled={loading}
+                />
             ),
         });
-    }, [navigation, loading, menuVisible]);
+    }, [navigation, loading]);
 
     // 2. Handlers
     const showSnackbar = useCallback((message) => {
@@ -380,6 +349,17 @@ export default function HomeScreen({ navigation }) {
                     contentContainerStyle={styles.listContainer}
                 />
             )}
+
+            <SidebarDrawer
+                visible={sidebarVisible}
+                onClose={() => setSidebarVisible(false)}
+                folders={folders}
+                onNewFolder={showDialog}
+                onBackup={handleFullBackup}
+                onRestore={handleImportData}
+                onExportExcel={() => setExportModalVisible(true)}
+                onExit={() => setExitDialogVisible(true)}
+            />
 
             <FAB
                 icon="plus"
