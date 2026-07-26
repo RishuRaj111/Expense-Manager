@@ -293,45 +293,52 @@ export default function HomeScreen({ navigation }) {
 
     const renderItem = ({ item }) => (
         <Card style={styles.card} onPress={() => navigateToFolder(item)}>
-            <View style={{ padding: 10, paddingBottom: 6 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                        <IconButton icon="folder" iconColor={theme.colors.primary} size={20} style={{ margin: 0, marginRight: 8 }} />
-                        <Text variant="titleMedium" style={{ fontWeight: 'bold' }} numberOfLines={1}>{item.name}</Text>
+            <View style={styles.cardInner}>
+                <View style={styles.cardHeader}>
+                    <View style={styles.folderNameRow}>
+                        <IconButton
+                            icon="folder"
+                            iconColor={theme.colors.primary}
+                            size={20}
+                            style={styles.folderIcon}
+                        />
+                        <Text variant="titleSmall" style={styles.folderTitle} numberOfLines={1}>
+                            {item.name}
+                        </Text>
                     </View>
-                    <View style={{ flexDirection: 'row' }}>
+                    <View style={styles.actionButtonsRow}>
                         <IconButton
                             icon="pencil"
                             iconColor={theme.colors.primary}
-                            size={18}
-                            style={{ margin: 0 }}
+                            size={16}
+                            style={styles.actionIconBtn}
                             onPress={() => openRenameDialog(item.id, item.name)}
                         />
                         <IconButton
                             icon="delete"
                             iconColor={theme.colors.error}
-                            size={18}
-                            style={{ margin: 0 }}
+                            size={16}
+                            style={styles.actionIconBtn}
                             onPress={() => handleDeleteFolder(item.id, item.name)}
                         />
                     </View>
                 </View>
 
                 <View style={styles.cardRow}>
-                    <View style={styles.summaryItem}>
-                        <Text variant="labelSmall" style={styles.label}>Credit</Text>
-                        <Text variant="bodyMedium" style={styles.creditText}>₹{item.total_credit?.toFixed(0) || '0'}</Text>
-                    </View>
-                    <View style={styles.summaryItem}>
-                        <Text variant="labelSmall" style={styles.label}>Debit</Text>
-                        <Text variant="bodyMedium" style={styles.debitText}>₹{item.total_debit?.toFixed(0) || '0'}</Text>
-                    </View>
-                    <View style={styles.summaryItem}>
-                        <Text variant="labelSmall" style={styles.label}>Balance</Text>
-                        <Text variant="bodyMedium" style={[styles.balanceText, { color: item.balance >= 0 ? '#4CAF50' : '#F44336' }]}>
+                    <Text style={styles.statInline}>
+                        <Text style={styles.statLabel}>Cr: </Text>
+                        <Text style={styles.creditText}>₹{item.total_credit?.toFixed(0) || '0'}</Text>
+                    </Text>
+                    <Text style={styles.statInline}>
+                        <Text style={styles.statLabel}>Dr: </Text>
+                        <Text style={styles.debitText}>₹{item.total_debit?.toFixed(0) || '0'}</Text>
+                    </Text>
+                    <Text style={styles.statInline}>
+                        <Text style={styles.statLabel}>Bal: </Text>
+                        <Text style={[styles.balanceText, { color: item.balance >= 0 ? '#4CAF50' : '#F44336' }]}>
                             ₹{item.balance?.toFixed(0) || '0'}
                         </Text>
-                    </View>
+                    </Text>
                 </View>
             </View>
         </Card>
@@ -498,7 +505,8 @@ const styles = StyleSheet.create({
         backgroundColor: '#f5f5f5',
     },
     listContainer: {
-        padding: 16,
+        paddingHorizontal: 10,
+        paddingTop: 8,
         paddingBottom: 80, // Space for FAB
     },
     emptyState: {
@@ -507,37 +515,74 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     card: {
-        marginBottom: 8,
+        marginBottom: 6,
         backgroundColor: 'white',
-        elevation: 2,
+        elevation: 1.5,
         borderRadius: 8,
+    },
+    cardInner: {
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+    },
+    cardHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    folderNameRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+    },
+    folderIcon: {
+        margin: 0,
+        marginRight: 4,
+        width: 24,
+        height: 24,
+    },
+    folderTitle: {
+        fontWeight: 'bold',
+        fontSize: 15,
+        color: '#212121',
+    },
+    actionButtonsRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    actionIconBtn: {
+        margin: 0,
+        width: 28,
+        height: 28,
     },
     cardRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        marginTop: 4,
+        alignItems: 'center',
         paddingTop: 4,
+        marginTop: 3,
         borderTopWidth: 1,
         borderTopColor: '#f0f0f0',
     },
-    summaryItem: {
-        alignItems: 'center',
-        flex: 1,
+    statInline: {
+        fontSize: 12,
     },
-    label: {
+    statLabel: {
         color: '#757575',
-        marginBottom: 2,
+        fontSize: 11,
     },
     creditText: {
         color: '#4CAF50',
         fontWeight: 'bold',
+        fontSize: 12,
     },
     debitText: {
         color: '#F44336',
         fontWeight: 'bold',
+        fontSize: 12,
     },
     balanceText: {
         fontWeight: 'bold',
+        fontSize: 12,
     },
     fab: {
         position: 'absolute',
