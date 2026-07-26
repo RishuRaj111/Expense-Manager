@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, FlatList, Alert, BackHandler, Image, AppState } from 'react-native';
+import { View, StyleSheet, FlatList, Alert, BackHandler, Image, AppState, TouchableOpacity } from 'react-native';
 import { Text, Portal, Dialog, Button, TextInput, FAB, Card, IconButton, useTheme, Snackbar, Menu, Divider, Checkbox } from 'react-native-paper';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { getFolderSummaries, createFolder, deleteFolder, updateFolder, getTransactionsByFolder } from '../database/database';
 import { importDatabase } from '../services/importService';
 import { exportFullDatabase, exportMultipleFoldersAsExcel, shareFile, autoBackupDatabase } from '../services/exportService';
@@ -292,15 +293,19 @@ export default function HomeScreen({ navigation }) {
     };
 
     const renderItem = ({ item }) => (
-        <Card style={styles.card} onPress={() => navigateToFolder(item)}>
+        <TouchableOpacity
+            activeOpacity={0.7}
+            style={styles.card}
+            onPress={() => navigateToFolder(item)}
+        >
             <View style={styles.cardInner}>
                 <View style={styles.cardHeader}>
                     <View style={styles.folderNameRow}>
-                        <IconButton
-                            icon="folder"
-                            iconColor={theme.colors.primary}
+                        <Icon
+                            name="folder"
+                            color={theme.colors.primary}
                             size={20}
-                            style={styles.folderIcon}
+                            style={{ marginRight: 6 }}
                         />
                         <Text variant="titleSmall" style={styles.folderTitle} numberOfLines={1}>
                             {item.name}
@@ -341,7 +346,7 @@ export default function HomeScreen({ navigation }) {
                     </Text>
                 </View>
             </View>
-        </Card>
+        </TouchableOpacity>
     );
 
     return (
