@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.8, 320);
+const DRAWER_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.5), 250);
 
 export default function SidebarDrawer({
     visible,
@@ -66,6 +66,12 @@ export default function SidebarDrawer({
     const totalDebit = folders.reduce((sum, f) => sum + (f.total_debit || 0), 0);
     const overallBalance = totalCredit - totalDebit;
 
+    const formatAmount = (val) => {
+        if (val === undefined || val === null || isNaN(val)) return '0';
+        const num = Number(val);
+        return num % 1 === 0 ? num.toFixed(0) : num.toFixed(2);
+    };
+
     if (!visible) return null;
 
     return (
@@ -111,11 +117,11 @@ export default function SidebarDrawer({
                                     resizeMode="contain"
                                 />
                                 <View style={styles.headerTextContainer}>
-                                    <Text variant="titleLarge" style={styles.headerTitle}>
+                                    <Text style={styles.headerTitle} numberOfLines={1}>
                                         Account Manager
                                     </Text>
-                                    <Text variant="labelMedium" style={styles.headerSubtitle}>
-                                        Expense & Account Ledger
+                                    <Text style={styles.headerSubtitle} numberOfLines={1}>
+                                        Expense & Ledger
                                     </Text>
                                 </View>
                             </View>
@@ -123,60 +129,62 @@ export default function SidebarDrawer({
 
                         {/* Overall Financial Summary Section */}
                         <View style={styles.summarySection}>
-                            <Text variant="titleMedium" style={styles.sectionTitle}>
-                                Financial Summary
+                            <Text style={styles.sectionTitle}>
+                                Summary
                             </Text>
-                            <Text variant="labelSmall" style={styles.sectionSubtitle}>
-                                (Across all {folders.length} account{folders.length === 1 ? '' : 's'})
+                            <Text style={styles.sectionSubtitle}>
+                                ({folders.length} account{folders.length === 1 ? '' : 's'})
                             </Text>
 
                             <Card style={styles.summaryCard} mode="elevated">
-                                <Card.Content style={{ padding: 12 }}>
+                                <Card.Content style={{ padding: 10 }}>
                                     <View style={styles.summaryRow}>
                                         <View style={styles.summaryCol}>
-                                            <Icon name="arrow-down-bold-circle" size={20} color="#4CAF50" />
-                                            <Text variant="labelSmall" style={styles.statLabel}>Total Credit</Text>
-                                            <Text variant="bodyMedium" style={styles.creditText}>
-                                                ₹{totalCredit.toFixed(0)}
+                                            <View style={styles.summaryColHeader}>
+                                                <Icon name="arrow-down-bold-circle" size={16} color="#4CAF50" />
+                                                <Text style={styles.statLabel}>Credit</Text>
+                                            </View>
+                                            <Text style={styles.creditText}>
+                                                ₹{formatAmount(totalCredit)}
                                             </Text>
                                         </View>
 
-                                        <View style={styles.summaryDivider} />
-
                                         <View style={styles.summaryCol}>
-                                            <Icon name="arrow-up-bold-circle" size={20} color="#F44336" />
-                                            <Text variant="labelSmall" style={styles.statLabel}>Total Debit</Text>
-                                            <Text variant="bodyMedium" style={styles.debitText}>
-                                                ₹{totalDebit.toFixed(0)}
+                                            <View style={styles.summaryColHeader}>
+                                                <Icon name="arrow-up-bold-circle" size={16} color="#F44336" />
+                                                <Text style={styles.statLabel}>Debit</Text>
+                                            </View>
+                                            <Text style={styles.debitText}>
+                                                ₹{formatAmount(totalDebit)}
                                             </Text>
                                         </View>
                                     </View>
 
-                                    <Divider style={{ marginVertical: 10 }} />
+                                    <Divider style={{ marginVertical: 8 }} />
 
                                     <View style={styles.balanceRow}>
-                                        <Text variant="titleSmall" style={{ fontWeight: 'bold' }}>
-                                            Net Balance:
+                                        <Text style={{ fontWeight: 'bold', fontSize: 11, color: '#333' }}>
+                                            Net Bal:
                                         </Text>
                                         <Text
-                                            variant="titleMedium"
                                             style={{
                                                 fontWeight: 'bold',
+                                                fontSize: 12,
                                                 color: overallBalance >= 0 ? '#4CAF50' : '#F44336',
                                             }}
                                         >
-                                            ₹{overallBalance.toFixed(0)}
+                                            ₹{formatAmount(overallBalance)}
                                         </Text>
                                     </View>
                                 </Card.Content>
                             </Card>
                         </View>
 
-                        <Divider style={{ marginVertical: 8 }} />
+                        <Divider style={{ marginVertical: 6 }} />
 
                         {/* Menu Options List */}
                         <View style={styles.menuSection}>
-                            <Text variant="labelLarge" style={styles.menuSectionHeader}>
+                            <Text style={styles.menuSectionHeader}>
                                 ACTIONS & OPTIONS
                             </Text>
 
@@ -188,8 +196,8 @@ export default function SidebarDrawer({
                                 }}
                             >
                                 <View style={styles.menuItemInner}>
-                                    <Icon name="account-plus" size={24} color={theme.colors.primary} style={styles.menuIcon} />
-                                    <Text variant="bodyLarge" style={styles.menuText}>Create New Account</Text>
+                                    <Icon name="account-plus" size={20} color={theme.colors.primary} style={styles.menuIcon} />
+                                    <Text style={styles.menuText}>Add New Account</Text>
                                 </View>
                             </TouchableRipple>
 
@@ -201,8 +209,8 @@ export default function SidebarDrawer({
                                 }}
                             >
                                 <View style={styles.menuItemInner}>
-                                    <Icon name="database-export" size={24} color="#0288D1" style={styles.menuIcon} />
-                                    <Text variant="bodyLarge" style={styles.menuText}>Backup Database</Text>
+                                    <Icon name="database-export" size={20} color="#0288D1" style={styles.menuIcon} />
+                                    <Text style={styles.menuText}>Export Database</Text>
                                 </View>
                             </TouchableRipple>
 
@@ -214,8 +222,8 @@ export default function SidebarDrawer({
                                 }}
                             >
                                 <View style={styles.menuItemInner}>
-                                    <Icon name="database-import" size={24} color="#7B1FA2" style={styles.menuIcon} />
-                                    <Text variant="bodyLarge" style={styles.menuText}>Restore Database</Text>
+                                    <Icon name="database-import" size={20} color="#7B1FA2" style={styles.menuIcon} />
+                                    <Text style={styles.menuText}>Import Database</Text>
                                 </View>
                             </TouchableRipple>
 
@@ -227,12 +235,12 @@ export default function SidebarDrawer({
                                 }}
                             >
                                 <View style={styles.menuItemInner}>
-                                    <Icon name="file-excel-box" size={24} color="#2E7D32" style={styles.menuIcon} />
-                                    <Text variant="bodyLarge" style={styles.menuText}>Export as Excel</Text>
+                                    <Icon name="file-excel-box" size={20} color="#2E7D32" style={styles.menuIcon} />
+                                    <Text style={styles.menuText}>Export Excel</Text>
                                 </View>
                             </TouchableRipple>
 
-                            <Divider style={{ marginVertical: 12 }} />
+                            <Divider style={{ marginVertical: 8 }} />
 
                             <TouchableRipple
                                 style={styles.menuItem}
@@ -242,8 +250,8 @@ export default function SidebarDrawer({
                                 }}
                             >
                                 <View style={styles.menuItemInner}>
-                                    <Icon name="exit-to-app" size={24} color={theme.colors.error} style={styles.menuIcon} />
-                                    <Text variant="bodyLarge" style={[styles.menuText, { color: theme.colors.error, fontWeight: 'bold' }]}>
+                                    <Icon name="exit-to-app" size={20} color={theme.colors.error} style={styles.menuIcon} />
+                                    <Text style={[styles.menuText, { color: theme.colors.error, fontWeight: 'bold' }]}>
                                         Exit App
                                     </Text>
                                 </View>
@@ -253,7 +261,7 @@ export default function SidebarDrawer({
 
                     {/* Drawer Footer */}
                     <View style={styles.footer}>
-                        <Text variant="labelSmall" style={styles.footerText}>
+                        <Text style={styles.footerText}>
                             Account Manager v1.0.0
                         </Text>
                     </View>
@@ -282,20 +290,20 @@ const styles = StyleSheet.create({
         shadowRadius: 8,
     },
     headerContainer: {
-        padding: 20,
-        paddingTop: 24,
-        borderBottomLeftRadius: 16,
-        borderBottomRightRadius: 16,
+        padding: 12,
+        paddingTop: 16,
+        borderBottomLeftRadius: 12,
+        borderBottomRightRadius: 12,
     },
     headerRow: {
         flexDirection: 'row',
         alignItems: 'center',
     },
     logo: {
-        width: 48,
-        height: 48,
-        borderRadius: 10,
-        marginRight: 12,
+        width: 34,
+        height: 34,
+        borderRadius: 8,
+        marginRight: 8,
         backgroundColor: '#FFFFFF',
     },
     headerTextContainer: {
@@ -304,96 +312,103 @@ const styles = StyleSheet.create({
     headerTitle: {
         color: '#FFFFFF',
         fontWeight: 'bold',
+        fontSize: 14,
     },
     headerSubtitle: {
-        color: 'rgba(255, 255, 255, 0.8)',
-        marginTop: 2,
+        color: 'rgba(255, 255, 255, 0.85)',
+        marginTop: 1,
+        fontSize: 10,
     },
     summarySection: {
-        padding: 16,
-        paddingBottom: 8,
+        padding: 10,
+        paddingBottom: 4,
     },
     sectionTitle: {
         fontWeight: 'bold',
         color: '#333',
+        fontSize: 12,
     },
     sectionSubtitle: {
         color: '#757575',
-        marginBottom: 8,
+        marginBottom: 4,
+        fontSize: 10,
     },
     summaryCard: {
         backgroundColor: '#F8F9FA',
-        borderRadius: 12,
-        marginTop: 4,
+        borderRadius: 10,
+        marginTop: 2,
     },
     summaryRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-around',
+        flexDirection: 'column',
+        gap: 6,
     },
     summaryCol: {
+        flexDirection: 'row',
         alignItems: 'center',
-        flex: 1,
+        justifyContent: 'space-between',
     },
-    summaryDivider: {
-        width: 1,
-        height: '80%',
-        backgroundColor: '#E0E0E0',
+    summaryColHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
     },
     statLabel: {
         color: '#666',
-        marginTop: 4,
+        marginLeft: 4,
+        fontSize: 11,
     },
     creditText: {
         color: '#4CAF50',
         fontWeight: 'bold',
-        marginTop: 2,
+        fontSize: 12,
     },
     debitText: {
         color: '#F44336',
         fontWeight: 'bold',
-        marginTop: 2,
+        fontSize: 12,
     },
     balanceRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingHorizontal: 4,
+        paddingHorizontal: 2,
     },
     menuSection: {
-        paddingVertical: 4,
+        paddingVertical: 2,
     },
     menuSectionHeader: {
-        paddingHorizontal: 16,
-        paddingVertical: 8,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
         color: '#9E9E9E',
         fontWeight: 'bold',
-        letterSpacing: 0.8,
-        fontSize: 11,
+        letterSpacing: 0.6,
+        fontSize: 10,
     },
     menuItem: {
-        paddingHorizontal: 16,
-        paddingVertical: 12,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
     },
     menuItemInner: {
         flexDirection: 'row',
         alignItems: 'center',
     },
     menuIcon: {
-        marginRight: 16,
-        width: 24,
+        marginRight: 8,
+        width: 20,
     },
     menuText: {
         color: '#212121',
         fontWeight: '500',
+        fontSize: 12,
+        flexShrink: 1,
     },
     footer: {
-        padding: 12,
+        padding: 8,
         borderTopWidth: 1,
         borderTopColor: '#EEEEEE',
         alignItems: 'center',
     },
     footerText: {
         color: '#9E9E9E',
+        fontSize: 10,
     },
 });

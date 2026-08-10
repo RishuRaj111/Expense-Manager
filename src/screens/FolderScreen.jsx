@@ -43,7 +43,7 @@ export default function FolderScreen({ route, navigation }) {
     // Edit state
     const [editingId, setEditingId] = useState(null);
 
-    const fetchTransactions = async () => {
+    const fetchTransactions = useCallback(async () => {
         try {
             const data = await getTransactionsByFolder(folder_id);
             
@@ -88,12 +88,12 @@ export default function FolderScreen({ route, navigation }) {
         } catch (error) {
             showSnackbar('Failed to load transactions');
         }
-    };
+    }, [folder_id]);
 
     useFocusEffect(
         useCallback(() => {
             fetchTransactions();
-        }, [])
+        }, [fetchTransactions])
     );
 
     // Dynamic filtering
@@ -313,8 +313,14 @@ export default function FolderScreen({ route, navigation }) {
         );
     };
 
+    const formatAmount = (val) => {
+        if (val === undefined || val === null || isNaN(val)) return '0';
+        const num = Number(val);
+        return num % 1 === 0 ? num.toFixed(0) : num.toFixed(2);
+    };
+
     const formatCurrency = (val) => {
-        return '₹' + (val || 0).toFixed(0);
+        return '₹' + formatAmount(val);
     };
 
     const formatDisplayDate = (dateStr) => {
@@ -343,10 +349,10 @@ export default function FolderScreen({ route, navigation }) {
                 <Text style={[styles.rowText, styles.colDate]}>{formatDisplayDate(item.date)}</Text>
                 <Text style={[styles.rowText, styles.colDesc]} numberOfLines={2}>{item.description}</Text>
                 <Text style={[styles.rowText, styles.colAmount, styles.textRight, { color: '#4CAF50' }]}>
-                    {isCredit ? item.amount.toFixed(0) : '-'}
+                    {isCredit ? formatAmount(item.amount) : '-'}
                 </Text>
                 <Text style={[styles.rowText, styles.colAmount, styles.textRight, { color: '#F44336' }]}>
-                    {!isCredit ? item.amount.toFixed(0) : '-'}
+                    {!isCredit ? formatAmount(item.amount) : '-'}
                 </Text>
             </TouchableOpacity>
         );
@@ -453,7 +459,7 @@ export default function FolderScreen({ route, navigation }) {
                                 value={amount}
                                 onChangeText={setAmount}
                                 mode="outlined"
-                                keyboardType="numeric"
+                                keyboardType="decimal-pad"
                                 left={<TextInput.Affix text="₹" />}
                                 style={styles.input}
                             />

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, FlatList, Alert, BackHandler, Image, AppState, TouchableOpacity } from 'react-native';
-import { Text, Portal, Dialog, Button, TextInput, FAB, Card, IconButton, useTheme, Snackbar, Menu, Divider, Checkbox } from 'react-native-paper';
+import { Text, Portal, Dialog, Button, TextInput, Card, IconButton, useTheme, Snackbar, Menu, Divider, Checkbox } from 'react-native-paper';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -292,21 +292,34 @@ export default function HomeScreen({ navigation }) {
         });
     };
 
+    const formatAmount = (val) => {
+        if (val === undefined || val === null || isNaN(val)) return '0';
+        const num = Number(val);
+        return num % 1 === 0 ? num.toFixed(0) : num.toFixed(2);
+    };
+
     const renderItem = ({ item }) => (
-        <Card style={styles.card} onPress={() => navigateToFolder(item)}>
+        <Card style={styles.card} onPress={() => navigateToFolder(item)} mode="elevated">
             <View style={styles.cardInner}>
                 <View style={styles.cardHeader}>
                     <View style={styles.folderNameRow}>
-                        <Icon
-                            name="account-box"
-                            color={theme.colors.primary}
-                            size={20}
-                            style={{ marginRight: 6 }}
-                        />
-                        <Text variant="titleSmall" style={styles.folderTitle} numberOfLines={1}>
-                            {item.name}
-                        </Text>
+                        <View style={[styles.folderIconBadge, { backgroundColor: theme.colors.primaryContainer || '#E8DEF8' }]}>
+                            <Icon
+                                name="folder-account"
+                                color={theme.colors.primary}
+                                size={24}
+                            />
+                        </View>
+                        <View style={styles.titleContainer}>
+                            <Text variant="titleMedium" style={styles.folderTitle} numberOfLines={1}>
+                                {item.name}
+                            </Text>
+                            <Text variant="labelSmall" style={styles.subTitle}>
+                                Account Ledger
+                            </Text>
+                        </View>
                     </View>
+
                     <View style={styles.actionButtonsRow}>
                         <TouchableOpacity
                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -326,21 +339,23 @@ export default function HomeScreen({ navigation }) {
                     </View>
                 </View>
 
-                <View style={styles.cardRow}>
-                    <Text style={styles.statInline}>
-                        <Text style={styles.statLabel}>Cr: </Text>
-                        <Text style={styles.creditText}>₹{item.total_credit?.toFixed(0) || '0'}</Text>
-                    </Text>
-                    <Text style={styles.statInline}>
-                        <Text style={styles.statLabel}>Dr: </Text>
-                        <Text style={styles.debitText}>₹{item.total_debit?.toFixed(0) || '0'}</Text>
-                    </Text>
-                    <Text style={styles.statInline}>
-                        <Text style={styles.statLabel}>Bal: </Text>
+                <View style={styles.statsContainer}>
+                    <View style={styles.statBox}>
+                        <Text style={styles.statLabel}>Credit</Text>
+                        <Text style={styles.creditText}>₹{formatAmount(item.total_credit)}</Text>
+                    </View>
+                    <View style={styles.statDivider} />
+                    <View style={styles.statBox}>
+                        <Text style={styles.statLabel}>Debit</Text>
+                        <Text style={styles.debitText}>₹{formatAmount(item.total_debit)}</Text>
+                    </View>
+                    <View style={styles.statDivider} />
+                    <View style={styles.statBox}>
+                        <Text style={styles.statLabel}>Balance</Text>
                         <Text style={[styles.balanceText, { color: item.balance >= 0 ? '#4CAF50' : '#F44336' }]}>
-                            ₹{item.balance?.toFixed(0) || '0'}
+                            ₹{formatAmount(item.balance)}
                         </Text>
-                    </Text>
+                    </View>
                 </View>
             </View>
         </Card>
@@ -372,13 +387,6 @@ export default function HomeScreen({ navigation }) {
                 onRestore={handleImportData}
                 onExportExcel={() => setExportModalVisible(true)}
                 onExit={() => setExitDialogVisible(true)}
-            />
-
-            <FAB
-                icon="plus"
-                style={[styles.fab, { bottom: insets.bottom + 30 }]}
-                onPress={showDialog}
-                color="white"
             />
 
 
@@ -507,9 +515,9 @@ const styles = StyleSheet.create({
         backgroundColor: '#f5f5f5',
     },
     listContainer: {
-        paddingHorizontal: 10,
-        paddingTop: 8,
-        paddingBottom: 80, // Space for FAB
+        paddingHorizontal: 12,
+        paddingTop: 12,
+        paddingBottom: 24,
     },
     emptyState: {
         flex: 1,
@@ -517,14 +525,18 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     card: {
-        marginBottom: 6,
-        backgroundColor: 'white',
-        elevation: 1.5,
-        borderRadius: 8,
+        marginBottom: 12, // Spacing between sequence folders
+        backgroundColor: '#FFFFFF',
+        elevation: 2,
+        borderRadius: 14,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 6,
     },
     cardInner: {
-        paddingHorizontal: 10,
-        paddingVertical: 6,
+        paddingHorizontal: 14,
+        paddingVertical: 12, // Increased vertical card height
     },
     cardHeader: {
         flexDirection: 'row',
@@ -535,17 +547,28 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         flex: 1,
+        marginRight: 8,
     },
-    folderIcon: {
-        margin: 0,
-        marginRight: 4,
-        width: 24,
-        height: 24,
+    folderIconBadge: {
+        width: 40,
+        height: 40,
+        borderRadius: 10,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 10,
+    },
+    titleContainer: {
+        flex: 1,
     },
     folderTitle: {
         fontWeight: 'bold',
-        fontSize: 15,
-        color: '#212121',
+        fontSize: 16,
+        color: '#1F2937',
+    },
+    subTitle: {
+        fontSize: 11,
+        color: '#6B7280',
+        marginTop: 1,
     },
     actionButtonsRow: {
         flexDirection: 'row',
@@ -555,41 +578,45 @@ const styles = StyleSheet.create({
         padding: 6,
         marginLeft: 4,
     },
-    cardRow: {
+    statsContainer: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingTop: 4,
-        marginTop: 3,
-        borderTopWidth: 1,
-        borderTopColor: '#f0f0f0',
+        backgroundColor: '#F9FAFB',
+        borderRadius: 10,
+        paddingVertical: 10,
+        paddingHorizontal: 10,
+        marginTop: 12,
+        borderWidth: 1,
+        borderColor: '#F3F4F6',
     },
-    statInline: {
-        fontSize: 12,
+    statBox: {
+        flex: 1,
+        alignItems: 'center',
+    },
+    statDivider: {
+        width: 1,
+        height: 22,
+        backgroundColor: '#E5E7EB',
     },
     statLabel: {
-        color: '#757575',
+        color: '#6B7280',
         fontSize: 11,
+        fontWeight: '500',
+        marginBottom: 2,
     },
     creditText: {
         color: '#4CAF50',
         fontWeight: 'bold',
-        fontSize: 12,
+        fontSize: 13,
     },
     debitText: {
         color: '#F44336',
         fontWeight: 'bold',
-        fontSize: 12,
+        fontSize: 13,
     },
     balanceText: {
         fontWeight: 'bold',
-        fontSize: 12,
-    },
-    fab: {
-        position: 'absolute',
-        margin: 16,
-        right: 0,
-        bottom: 30, // Increased bottom margin
-        backgroundColor: '#6200ee',
+        fontSize: 13,
     },
 });
